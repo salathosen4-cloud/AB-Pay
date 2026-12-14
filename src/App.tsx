@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import {
   AlertCircle,
@@ -121,6 +121,35 @@ export default function App() {
 
   // History filter
   const [historyFilter, setHistoryFilter] = useState<HistoryFilter>('all');
+
+  // Hidden 10-tap Admin trigger state (stealth, no UI counter)
+  const adminTapCountRef = useRef(0);
+  const adminTapTimerRef = useRef<number | null>(null);
+
+  const handleHiddenAdminTap = useCallback(() => {
+    adminTapCountRef.current += 1;
+    if (adminTapTimerRef.current !== null) {
+      window.clearTimeout(adminTapTimerRef.current);
+    }
+    if (adminTapCountRef.current >= 10) {
+      adminTapCountRef.current = 0;
+      adminTapTimerRef.current = null;
+      window.location.assign('/admin.html');
+      return;
+    }
+    adminTapTimerRef.current = window.setTimeout(() => {
+      adminTapCountRef.current = 0;
+      adminTapTimerRef.current = null;
+    }, 3500);
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      if (adminTapTimerRef.current !== null) {
+        window.clearTimeout(adminTapTimerRef.current);
+      }
+    };
+  }, []);
 
   useEffect(() => {
     if (!balanceRevealed) return;
@@ -638,7 +667,12 @@ export default function App() {
         </main>
 
         <footer className="relative z-10 max-w-5xl w-full mx-auto text-center text-xs text-slate-500 py-2">
-          AB Digital Wallet · Protected Session
+          <span
+            onClick={handleHiddenAdminTap}
+            className="inline-block select-none touch-manipulation py-1.5 px-4"
+          >
+            AB Digital Wallet · Protected Session
+          </span>
         </footer>
       </div>
     );
@@ -1971,6 +2005,15 @@ export default function App() {
           </AnimatePresence>
         </div>
       </main>
+
+      <footer className="relative z-10 max-w-6xl mx-auto px-4 sm:px-6 pt-8 pb-2 text-center text-xs text-slate-500">
+        <span
+          onClick={handleHiddenAdminTap}
+          className="inline-block select-none touch-manipulation py-1.5 px-4"
+        >
+          AB Digital Wallet · Protected Session
+        </span>
+      </footer>
 
       {/* Floating Liquid Glass Mobile Dock (< lg) */}
       <nav
